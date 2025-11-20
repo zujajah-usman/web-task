@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Game</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            position: relative;
+            height: 100%;
+            width: 100%;
+        }
+
+        .background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .player {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: pointer; /* Change cursor to pointer for the player */
+            width: 200px; /* Adjust the player size as needed */
+        }
+
+        .ball {
+            position: absolute;
+            display: none; /* Initially hidden */
+            width: 30px; /* Adjust the ball size as needed */
+            height: 30px; /* Adjust the ball size as needed */
+        }
+
+        .score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+        }
+
+        .popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            display: none; /* Initially hidden */
+            font-size: 24px;
+            z-index: 10; /* Ensure popup is above other elements */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="Background-Odd.jpg" class="background" alt="Background">
+        <img src="Player1.png" class="player" alt="Player">
+        <img src="ball.png" class="ball" alt="Ball">
+        <div class="score">Score: <span id="scoreValue">0</span></div>
+        <div class="popup" id="scorePopup"></div> <!-- Popup for score updates -->
+    </div>
+
+    <script>
+        const player = document.querySelector('.player');
+        const ball = document.querySelector('.ball');
+        const scoreValue = document.getElementById('scoreValue'); // Score element
+        const scorePopup = document.getElementById('scorePopup'); // Popup element
+        let ballInMotion = false; // Flag to check if a ball is already in motion
+        let score = 0; // Initial score
+        let playerClicked = false; // Flag to track if player was clicked
+
+        // Add an event listener for when the player is clicked
+        player.addEventListener('click', () => {
+            playerClicked = true;
+        });
+
+        function throwBall() {
+            if (ballInMotion) return; // Prevent a new ball from being thrown if one is still in motion
+
+            ballInMotion = true; // Set the flag to indicate the ball is in motion
+            ball.style.display = 'block'; // Ball becomes visible
+
+            // Random start position for the ball (only from the lower 50% of the screen)
+            const screenHeight = window.innerHeight;
+            const screenWidth = window.innerWidth;
+            const randomX = Math.random() * (screenWidth - ball.offsetWidth); // Full width
+            const randomY = Math.random() * (screenHeight / 2) + (screenHeight / 2); // Only from the lower half
+
+            // Set initial ball position
+            ball.style.left = randomX + 'px';
+            ball.style.top = randomY + 'px';
+
+            // Calculate the player's position
+            const playerRect = player.getBoundingClientRect();
+            const playerX = playerRect.left + playerRect.width / 2;
+            const playerY = playerRect.top;
+
+            // Ball movement
+            let ballX = randomX;
+            let ballY = randomY;
+
+            const interval = setInterval(() => {
+                const speed = 4; // Slower speed for smooth animation
+                // Calculate direction towards the player
+                const directionX = (playerX - ballX) / 80; // Smoother movement
+                const directionY = (playerY - ballY) / 80;
+
+                ballX += directionX * speed;
+                ballY += directionY * speed;
+
+                ball.style.left = ballX + 'px';
+                ball.style.top = ballY + 'px';
+
+                // Check if the ball reaches the player
+                if (Math.abs(ballX - playerX) < 5 && Math.abs(ballY - playerY) < 5) {
+                    clearInterval(interval); // Stop the ball movement
+                    ball.style.display = 'none'; // Hide the ball
+
+                    if (playerClicked) {
+                        // Player clicked: ball successfully hits the player, increment score by 5
+                        updateScore(5);
+                    } else {
+                        // Player not clicked: ball missed, decrement score by 5
+                        updateScore(-5);
+                    }
+
+                    ballInMotion = false; // Reset flag to allow the next ball to be thrown
+                    playerClicked = false; // Reset the player clicked flag for the next ball
+                }
+            }, 30); // Slower refresh rate for smooth animation
+        }
+
+        function updateScore(value) {
+            score += value; // Increment or decrement score
+            scoreValue.textContent = score; // Update the score display
+            showPopup(value); // Show the popup with the score update
+        }
+
+        function showPopup(value) {
+            scorePopup.textContent = value > 0 ? `+${value}` : value; // Set popup text
+            scorePopup.style.display = 'block'; // Show the popup
+
+            // Hide the popup after 1 second
+            setTimeout(() => {
+                scorePopup.style.display = 'none';
+            }, 1000);
+        }
+
+        // Throw the ball every 2 seconds (only if the previous ball has finished moving)
+        function initiateBallThrowing() {
+            setInterval(() => {
+                if (!ballInMotion) {
+                    throwBall();
+                }
+            }, 3000); // Check every 3 seconds if a new ball can be thrown
+        }
+
+        initiateBallThrowing();
+    </script>
+</body>
+</html>
